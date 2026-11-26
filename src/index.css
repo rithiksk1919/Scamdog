@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/* Design tokens: near-black + white, signature yellow accent, light grays.
+   Flat surfaces, pill buttons, ~20px card radius. */
+@theme {
+  --font-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-ink: #111111;
+  --color-backdrop: #0e0e0e;
+  --color-paper: #ffffff;
+  --color-mist: #f2f2f2;
+  --color-line: #e5e5e5;
+  --color-sub: #6b6b6b;
+  --color-dog: #ffe11b;
+  --color-dog-soft: #fff7c2;
+
+  /* Lakeside Credit Union (the fictional bank) brand */
+  --color-brand: #1a73e8;
+  --color-brand-dark: #1559b8;
+  --color-brand-soft: #e8f0fe;
+
+  --color-low: #15803d;
+  --color-low-soft: #e7f6ec;
+  --color-med: #c2410c;
+  --color-med-soft: #fdeee4;
+  --color-high: #d92d20;
+  --color-high-soft: #fdecea;
+
+  --radius-card: 20px;
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-backdrop);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Amount and money figures line up neatly. */
+.tabular { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 3px solid var(--color-dog); outline-offset: 2px; }
+/* Inside the bank's phone screens, focus rings use the bank's blue (yellow is Scamdog-only). */
+.phone-screen :focus-visible { outline-color: var(--color-brand); }
+/* The big amount shows focus with a blue underline instead of a box. */
+.phone-screen .amount-input:focus-visible { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
