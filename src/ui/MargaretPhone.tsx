@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { BankPayment } from '../bank/bank';
 import { BANK_NAME, LISA } from '../bank/data';
 import type { PaymentMethod } from '../scamdog';
-import { useDemo } from './DemoContext';
+import { CALLER_ID } from '../demo/mockCall';
+import { useCall, useDemo } from './DemoContext';
 import { METHOD_LABEL, PAYMENT_STATUS, dateTime, hoursLeft, money, shortDate } from './format';
 import { PhoneFrame } from './PhoneFrame';
 import { Avatar, Badge, Button, Chevron, Chip, DogMark, LakesideMark, ScamdogBadge, Toggle } from './primitives';
@@ -12,7 +13,7 @@ type PayeeChoice = { payeeId: string } | { newName: string };
 
 export type MargaretView =
   | { screen: 'home' }
-  | { screen: 'send'; payee?: PayeeChoice; method?: PaymentMethod }
+  | { screen: 'send'; payee?: PayeeChoice; method?: PaymentMethod; amount?: number }
   | { screen: 'history' }
   | { screen: 'payment'; paymentId: string };
 
@@ -21,15 +22,84 @@ export function MargaretPhone({ view, setView, onPaymentStarted }: {
   setView: (v: MargaretView) => void;
   onPaymentStarted: (p: BankPayment) => void;
 }) {
+  const call = useCall();
+  if (call.state === 'ringing') {
+    return (
+      <PhoneFrame owner="Margaret's phone">
+        <IncomingCall />
+      </PhoneFrame>
+    );
+  }
   return (
     <PhoneFrame owner="Margaret's phone">
+      {call.state === 'connected' && <CallBanner />}
       {view.screen === 'home' && <Home setView={setView} />}
       {view.screen === 'send' && (
-        <SendMoney key={JSON.stringify(view)} initialPayee={view.payee} initialMethod={view.method} setView={setView} onPaymentStarted={onPaymentStarted} />
+        <SendMoney key={JSON.stringify(view)} initialPayee={view.payee} initialMethod={view.method} initialAmount={view.amount} setView={setView} onPaymentStarted={onPaymentStarted} />
       )}
       {view.screen === 'history' && <History setView={setView} />}
       {view.screen === 'payment' && <PaymentScreen paymentId={view.paymentId} setView={setView} />}
     </PhoneFrame>
+  );
+}
+
+// ---------------- Mock phone call ----------------
+
+function PhoneIcon({ size = 26, down = false }: { size?: number; down?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={down ? 'rotate-[135deg]' : ''}>
+      <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" />
+    </svg>
+  );
+}
+
+/** Full-screen incoming call, like the phone's own call screen (not the bank app). */
+function IncomingCall() {
+  const call = useCall();
+  return (
+    <div className="flex flex-1 flex-col items-center bg-[#1c1c1e] px-6 pt-16 pb-12 text-white">
+      <p className="text-[17px] text-white/70">Incoming call…</p>
+      <span className="mt-8 grid h-24 w-24 place-items-center rounded-full bg-brand text-[34px] font-extrabold">LC</span>
+      <h1 className="mt-5 text-center text-[30px] font-bold leading-tight">{CALLER_ID.name}</h1>
+      <p className="tabular mt-1 text-[17px] text-white/70">{CALLER_ID.number}</p>
+      <div className="mt-auto flex w-full justify-around">
+        <span className="flex flex-col items-center gap-2">
+          <button type="button" onClick={() => call.decline()} aria-label="Decline call" className="grid h-[72px] w-[72px] place-items-center rounded-full bg-high">
+            <PhoneIcon down />
+          </button>
+          <span className="text-[15px]">Decline</span>
+        </span>
+        <span className="flex flex-col items-center gap-2">
+          <button type="button" onClick={() => call.answer()} aria-label="Answer call" className="grid h-[72px] w-[72px] animate-pulse place-items-center rounded-full bg-low">
+            <PhoneIcon />
+          </button>
+          <span className="text-[15px]">Answer</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The green "call in progress" strip phones show while you use another app. */
+function CallBanner() {
+  const call = useCall();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const secs = Math.max(0, Math.floor((now - (call.answeredAt ?? now)) / 1000));
+  const timer = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  return (
+    <div className="sticky top-0 z-10 flex items-center gap-2.5 bg-low px-4 py-2 text-white">
+      <PhoneIcon size={18} />
+      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+        {CALLER_ID.name} · <span className="tabular">{timer}</span>
+      </span>
+      <button type="button" onClick={() => call.hangUp()} className="min-h-9 rounded-full bg-high px-3.5 text-[14px] font-bold">
+        Hang up
+      </button>
+    </div>
   );
 }
 
@@ -179,18 +249,20 @@ function History({ setView }: { setView: (v: MargaretView) => void }) {
 
 const METHODS: PaymentMethod[] = ['bill_pay', 'transfer', 'wire', 'crypto', 'gift_card'];
 
-function SendMoney({ initialPayee, initialMethod, setView, onPaymentStarted }: {
+function SendMoney({ initialPayee, initialMethod, initialAmount, setView, onPaymentStarted }: {
   initialPayee?: PayeeChoice;
   initialMethod?: PaymentMethod;
+  initialAmount?: number;
   setView: (v: MargaretView) => void;
   onPaymentStarted: (p: BankPayment) => void;
 }) {
   const { bank } = useDemo();
+  const call = useCall();
   const people = usePeople();
   const [payee, setPayee] = useState<PayeeChoice | null>(initialPayee ?? null);
   const [typingNew, setTypingNew] = useState(false);
   const [newName, setNewName] = useState('');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(initialAmount ? String(initialAmount) : '');
   const [method, setMethod] = useState<PaymentMethod | null>(initialMethod ?? null);
   const [showMethods, setShowMethods] = useState(false);
   const [showAccount, setShowAccount] = useState(false);
@@ -253,7 +325,8 @@ function SendMoney({ initialPayee, initialMethod, setView, onPaymentStarted }: {
       newPayeeName: 'newName' in payee! ? payee.newName : undefined,
       amount: Number(amount),
       method: chosenMethod,
-      activeCall: onCall,
+      // The phone answers one yes/no question. That boolean is all Scamdog gets.
+      activeCall: call.isActive() || onCall,
     });
     if (!result.ok) return setError(result.error);
     onPaymentStarted(result.payment);
@@ -312,7 +385,17 @@ function SendMoney({ initialPayee, initialMethod, setView, onPaymentStarted }: {
             <Chevron className={`text-sub transition-transform ${showAccount ? 'rotate-90' : ''}`} />
           </button>
 
-          <Toggle large checked={onCall} onChange={setOnCall} label="Simulate: on a phone call" description="Demo only. A real phone would report this." />
+          {call.isActive() ? (
+            <div className="flex min-h-14 items-center gap-3 rounded-[16px] border border-line px-4 py-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-low-soft text-low"><PhoneIcon size={18} /></span>
+              <span>
+                <span className="block text-[17px] font-bold">You're on a phone call</span>
+                <span className="block text-[15px] text-sub">Your phone tells the bank only that a call is active.</span>
+              </span>
+            </div>
+          ) : (
+            <Toggle large checked={onCall} onChange={setOnCall} label="Simulate: on a phone call" description="Demo only. A real phone would report this." />
+          )}
 
           {error && <p role="alert" className="text-[17px] font-semibold text-high">{error}</p>}
         </div>
@@ -331,6 +414,7 @@ function SendMoney({ initialPayee, initialMethod, setView, onPaymentStarted }: {
 
 function PaymentScreen({ paymentId, setView }: { paymentId: string; setView: (v: MargaretView) => void }) {
   const { bank, scamdog, clock } = useDemo();
+  const call = useCall();
   const p = bank.getPayment(paymentId);
   if (!p) return null;
   const home = () => setView({ screen: 'home' });
@@ -389,7 +473,10 @@ function PaymentScreen({ paymentId, setView }: { paymentId: string; setView: (v:
             </p>
           )}
         </div>
-        <div className="px-5 pt-6 pb-6">
+        <div className="space-y-3 px-5 pt-6 pb-6">
+          {call.isActive() && (
+            <Button size="lg" variant="outline" className="w-full !border-high !text-high" onClick={() => call.hangUp()}>Hang up the call</Button>
+          )}
           <Button size="lg" variant="brand" className="w-full" onClick={home}>Back to home</Button>
         </div>
       </div>

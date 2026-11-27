@@ -4,7 +4,7 @@ import { SCENARIOS, type Scenario, type ScenarioOutcome } from '../demo/scenario
 export function ScenarioBar({ onRun }: { onRun: (scenario: Scenario) => void }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
-      <div className="flex gap-2.5 lg:grid lg:grid-cols-4">
+      <div className="flex gap-2.5 lg:grid lg:grid-cols-5">
         {SCENARIOS.map((s) => (
           <button
             key={s.id}

@@ -1,6 +1,7 @@
 import { LakesideBank } from '../bank/bank';
 import { DEMO_START, LISA, MARGARET } from '../bank/data';
 import { createScamdog, SimClock } from '../scamdog';
+import { MockCall } from './mockCall';
 
 /**
  * Builds the whole demo world: one pretend clock, one Scamdog, one bank,
@@ -16,6 +17,8 @@ export function createDemo() {
     clock,
     scamdog,
     bank,
+    /** Margaret's phone line (stands in for the phone's OS; Scamdog never sees it). */
+    call: new MockCall(),
     /** Lisa signed in on her own phone. */
     lisaSession: scamdog.sessions.signIn(LISA.id),
     /** Whoever is holding Margaret's phone (Margaret, or a scammer with her login). */

@@ -95,4 +95,17 @@ export const SCENARIOS: Scenario[] = [
       };
     },
   },
+  {
+    id: 5,
+    label: 'Live scam call',
+    short: 'Scamdog only sees "on a call"',
+    run(demo) {
+      demo.call.ring();
+      return {
+        title: 'Incoming call',
+        message: "Margaret's phone is ringing. Answer it and watch the call panel: you hear everything, Scamdog only learns that a call is active.",
+        tone: 'warn',
+      };
+    },
+  },
 ];

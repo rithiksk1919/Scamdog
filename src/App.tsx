@@ -8,6 +8,8 @@ import { DemoProvider } from './ui/DemoContext';
 import { FalseHoldTesterPanel } from './ui/FalseHoldTesterPanel';
 import { LisaPhone } from './ui/LisaPhone';
 import { MargaretPhone, type MargaretView } from './ui/MargaretPhone';
+import { CallDirector, MockCallPanel } from './ui/MockCallPanel';
+import { CALLER_INSTRUCTIONS } from './demo/mockCall';
 import { DogMark } from './ui/primitives';
 import { OutcomeToast, ScenarioBar } from './ui/ScenarioBar';
 import { WhyPanel } from './ui/WhyPanel';
@@ -39,6 +41,12 @@ export function App() {
   function showPayment(p: BankPayment) {
     setWhyId(p.id);
     setMargaretView({ screen: 'payment', paymentId: p.id });
+  }
+
+  /** The scam caller's instructions, typed into Margaret's send screen for her. */
+  function followCaller() {
+    setMargaretView({ screen: 'send', payee: { newName: CALLER_INSTRUCTIONS.payeeName }, method: CALLER_INSTRUCTIONS.method, amount: CALLER_INSTRUCTIONS.amount });
+    setTab('margaret');
   }
 
   function onScenario(s: Scenario) {
@@ -79,6 +87,12 @@ export function App() {
           )}
         </section>
 
+        <CallDirector />
+        {/* Phones and small screens: the call panel sits on top. */}
+        <div className="mt-6 empty:hidden lg:hidden">
+          <MockCallPanel onFollowCaller={followCaller} />
+        </div>
+
         {/* Live demo: two phones + Why panel */}
         <section className="mt-6 flex flex-wrap items-start justify-center gap-6 xl:flex-nowrap">
           <div className={`${show('margaret')} w-full lg:block lg:w-auto`}>
@@ -87,8 +101,14 @@ export function App() {
           <div className={`${show('lisa')} w-full lg:block lg:w-auto`}>
             <LisaPhone onSelectHold={(ref) => { setWhyId(ref); setTab('why'); }} />
           </div>
-          <div className={`${show('why')} w-full lg:block xl:mt-6 xl:min-w-0 xl:flex-1`}>
-            <WhyPanel paymentId={whyId} />
+          <div className="w-full space-y-6 xl:mt-6 xl:min-w-0 xl:flex-1">
+            {/* Desktop: the call panel sits beside the phones, above Why. */}
+            <div className="hidden empty:hidden lg:block">
+              <MockCallPanel onFollowCaller={followCaller} />
+            </div>
+            <div className={`${show('why')} lg:block`}>
+              <WhyPanel paymentId={whyId} />
+            </div>
           </div>
         </section>
 

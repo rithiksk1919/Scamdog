@@ -200,6 +200,12 @@ export class LakesideBank {
     return payee;
   }
 
+  /** Exactly what the bank sent Scamdog for this payment (for the demo's "what Scamdog sees" box). */
+  scamdogRequestFor(paymentId: string): PaymentRequest | null {
+    const p = this.payments.find((x) => x.id === paymentId);
+    return p && p.assessment ? this.toScamdogRequest(p) : null;
+  }
+
   private toScamdogRequest(p: BankPayment): PaymentRequest {
     return {
       paymentRef: p.id,

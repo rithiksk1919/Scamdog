@@ -15,3 +15,11 @@ export function useDemo(): Demo {
   useSyncExternalStore(demo.bank.subscribe, snapshot, snapshot);
   return demo;
 }
+
+/** Redraws whenever Margaret's mock phone call changes (rings, new line, hang up). */
+export function useCall() {
+  const demo = useDemo();
+  const snapshot = () => demo.call.version;
+  useSyncExternalStore(demo.call.subscribe, snapshot, snapshot);
+  return demo.call;
+}
